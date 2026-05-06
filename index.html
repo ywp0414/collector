@@ -1,1 +1,633 @@
-hioghgihkkogjopj[j
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的雲端收藏庫 ☁️</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        // 設定 Tailwind 自訂主題顏色 (明亮清新可愛風，改為使用 CSS 變數以支援切換)
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: 'var(--brand-50)',
+                            100: 'var(--brand-100)',
+                            200: 'var(--brand-200)',
+                            300: 'var(--brand-300)',
+                            400: 'var(--brand-400)',
+                            500: 'var(--brand-500)',
+                        },
+                        accent: {
+                            light: '#e0f2fe', // sky-100
+                            DEFAULT: '#38bdf8', // sky-400
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Nunito"', '"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Nunito:wght@400;600;700;800&display=swap');
+        
+        :root {
+            --brand-50: #fdf2f8; --brand-100: #fce7f3; --brand-200: #fbcfe8;
+            --brand-300: #f9a8d4; --brand-400: #f472b6; --brand-500: #ec4899;
+        }
+        [data-theme="blue"] {
+            --brand-50: #f0f9ff; --brand-100: #e0f2fe; --brand-200: #bae6fd;
+            --brand-300: #7dd3fc; --brand-400: #38bdf8; --brand-500: #0ea5e9;
+        }
+        [data-theme="green"] {
+            --brand-50: #f0fdf4; --brand-100: #dcfce7; --brand-200: #bbf7d0;
+            --brand-300: #86efac; --brand-400: #4ade80; --brand-500: #22c55e;
+        }
+
+        body {
+            font-family: 'Nunito', 'Noto Sans TC', sans-serif;
+            background-color: var(--brand-50);
+            color: #334155;
+            transition: background-color 0.3s ease;
+        }
+
+        /* 自訂滾動條，讓它看起來可愛一點 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #fbcfe8;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f9a8d4;
+        }
+        
+        /* 隱藏預設卷軸但保留功能 */
+        .hide-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .hide-scroll::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="h-screen flex overflow-hidden selection:bg-brand-200 selection:text-brand-700">
+
+    <!-- 側邊欄 Sidebar -->
+    <aside class="w-64 bg-white/80 backdrop-blur-md border-r border-brand-100 flex flex-col m-3 rounded-3xl shadow-sm">
+        <!-- Logo 區塊 -->
+        <div class="p-6 flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-brand-300 to-accent rounded-2xl flex items-center justify-center text-white shadow-md shadow-brand-200">
+                <i data-lucide="cloud-heart" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-xl font-bold text-slate-700 tracking-wide">我的收藏庫</h1>
+        </div>
+
+        <!-- 新增按鈕 -->
+        <div class="px-4 mb-4">
+            <button onclick="openNewItemModal()" class="w-full bg-brand-400 hover:bg-brand-500 text-white rounded-2xl py-3 px-4 flex items-center justify-center gap-2 font-bold shadow-md shadow-brand-200 transition-all active:scale-95">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                新增收藏
+            </button>
+        </div>
+
+        <!-- 資料夾選單 -->
+        <div class="flex-1 overflow-y-auto px-4 py-2 space-y-1" id="folder-list">
+            <!-- 由 JS 動態產生 -->
+        </div>
+
+        <!-- 底部使用者設定區 -->
+        <div class="p-4 border-t border-brand-50">
+            <button class="flex items-center gap-3 w-full p-2 hover:bg-brand-50 rounded-xl transition-colors text-slate-600">
+                <div class="w-8 h-8 rounded-full bg-accent-light flex items-center justify-center text-accent">
+                    <i data-lucide="user" class="w-5 h-5"></i>
+                </div>
+                <span class="font-semibold text-sm flex-1 text-left">我的帳號</span>
+                <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- 主要內容區 -->
+    <main class="flex-1 flex flex-col min-w-0 p-3 pl-0">
+        
+        <!-- 頂部導覽與搜尋 -->
+        <header class="bg-white/80 backdrop-blur-md rounded-3xl shadow-sm px-6 py-4 flex items-center justify-between gap-4 mb-3">
+            <!-- 麵包屑導覽 -->
+            <div class="flex items-center gap-2 text-slate-500 font-medium">
+                <i data-lucide="folder-open" class="w-5 h-5 text-brand-400"></i>
+                <span id="current-folder-name" class="text-lg text-slate-700 font-bold">閨蜜名單</span>
+            </div>
+
+            <!-- 搜尋列 -->
+            <div class="flex-1 max-w-xl relative">
+                <i data-lucide="search" class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" placeholder="搜尋標題、標籤或筆記..." class="w-full bg-brand-50/50 border-2 border-transparent focus:border-brand-200 focus:bg-white rounded-full py-2.5 pl-11 pr-4 text-sm outline-none transition-all placeholder:text-slate-400 font-medium">
+            </div>
+
+            <!-- 右側工具 -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleTheme()" class="p-2.5 text-slate-400 hover:text-brand-500 hover:bg-brand-50 rounded-full transition-colors tooltip" title="切換主題">
+                    <i data-lucide="palette" class="w-5 h-5"></i>
+                </button>
+                <div class="w-px h-6 bg-slate-200 mx-1"></div>
+                <button id="btn-grid" onclick="setViewMode('grid')" class="p-2.5 text-brand-500 bg-brand-50 rounded-full transition-colors tooltip" title="網格檢視">
+                    <i data-lucide="layout-grid" class="w-5 h-5"></i>
+                </button>
+                <button id="btn-list" onclick="setViewMode('list')" class="p-2.5 text-slate-400 hover:text-brand-500 hover:bg-brand-50 rounded-full transition-colors tooltip" title="列表檢視">
+                    <i data-lucide="list" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 內容卡片區 -->
+        <div class="flex-1 bg-white/80 backdrop-blur-md rounded-3xl shadow-sm p-6 overflow-y-auto relative" id="main-content">
+            <!-- 內容將由 JS 渲染 -->
+            <div id="items-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- 卡片範本 -->
+            </div>
+            
+            <!-- 空狀態提示 -->
+            <div id="empty-state" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+                <i data-lucide="ghost" class="w-16 h-16 mb-4 text-brand-200"></i>
+                <p class="text-lg font-bold text-slate-500">這個資料夾空空的喔</p>
+                <p class="text-sm">點擊左上角的「新增收藏」來添加內容吧！</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- 新增/編輯 互動視窗 (Modal) -->
+    <div id="item-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col transform scale-95 transition-transform duration-300" id="modal-content">
+            
+            <!-- Modal Header -->
+            <div class="px-8 py-5 border-b border-brand-50 flex items-center justify-between bg-brand-50/30 rounded-t-[2rem]">
+                <h2 class="text-xl font-bold text-slate-700 flex items-center gap-2">
+                    <i data-lucide="pen-tool" class="w-5 h-5 text-brand-400"></i>
+                    <span id="modal-title">新增收藏</span>
+                    <span id="modal-type-badge" class="ml-2 text-xs bg-white text-brand-500 px-2 py-1 rounded-full border border-brand-100 shadow-sm">人物檔案</span>
+                </h2>
+                <button onclick="closeModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Form) -->
+            <div class="p-8 overflow-y-auto flex-1 hide-scroll">
+                <form id="item-form" class="space-y-5">
+                    
+                    <!-- 通用欄位：圖片網址 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-1">圖片網址</label>
+                        <div class="flex gap-2">
+                            <input type="url" placeholder="https://..." class="flex-1 bg-slate-50 border border-slate-200 focus:border-brand-300 focus:bg-white rounded-xl px-4 py-2.5 text-sm outline-none transition-all">
+                            <button type="button" class="px-4 bg-brand-100 text-brand-600 rounded-xl font-bold text-sm hover:bg-brand-200 transition-colors">預覽</button>
+                        </div>
+                    </div>
+
+                    <!-- 通用欄位：標題 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-1">標題名稱 <span class="text-red-400">*</span></label>
+                        <input type="text" placeholder="例如：小美" class="w-full bg-slate-50 border border-slate-200 focus:border-brand-300 focus:bg-white rounded-xl px-4 py-2.5 text-sm outline-none transition-all">
+                    </div>
+
+                    <!-- 動態專屬欄位區塊 (由 JS 根據資料夾類型注入) -->
+                    <div id="dynamic-fields" class="bg-brand-50/50 p-5 rounded-2xl border border-brand-100 space-y-4">
+                        <!-- 預設顯示人物欄位 -->
+                    </div>
+
+                    <!-- 通用欄位：標籤 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-1">標籤 (Tags)</label>
+                        <input type="text" placeholder="輸入標籤，用逗號分隔 (例：大學同學, 喜歡貓)" class="w-full bg-slate-50 border border-slate-200 focus:border-brand-300 focus:bg-white rounded-xl px-4 py-2.5 text-sm outline-none transition-all">
+                    </div>
+
+                    <!-- 通用欄位：筆記/備註 -->
+                    <div>
+                        <label class="block text-sm font-bold text-slate-600 mb-1">備註筆記</label>
+                        <textarea rows="3" placeholder="寫下任何你想記錄的事情..." class="w-full bg-slate-50 border border-slate-200 focus:border-brand-300 focus:bg-white rounded-xl px-4 py-2.5 text-sm outline-none transition-all resize-none"></textarea>
+                    </div>
+
+                </form>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-8 py-5 border-t border-slate-100 bg-slate-50 rounded-b-[2rem] flex justify-end gap-3">
+                <button onclick="closeModal()" class="px-6 py-2.5 text-slate-500 font-bold hover:bg-slate-200 rounded-xl transition-colors">取消</button>
+                <button onclick="closeModal()" class="px-6 py-2.5 bg-brand-400 hover:bg-brand-500 text-white font-bold rounded-xl shadow-md shadow-brand-200 transition-transform active:scale-95">儲存收藏</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 腳本 -->
+    <script>
+        // --- 1. 定義資料結構與模擬資料 ---
+
+        // 定義不同的分類類型 (Templates)
+        const TYPES = {
+            GENERAL: { id: 'GENERAL', name: '一般圖文', icon: 'file-text' },
+            PERSON: { id: 'PERSON', name: '人物檔案', icon: 'users' },
+            IDOL: { id: 'IDOL', name: '偶像檔案', icon: 'star' },
+            ITEM: { id: 'ITEM', name: '日常用品', icon: 'package' },
+            COSMETIC: { id: 'COSMETIC', name: '化妝品', icon: 'sparkles' },
+            PROFILE: { id: 'PROFILE', name: '個人資料', icon: 'contact' },
+            DESSERT: { id: 'DESSERT', name: '甜點紀錄', icon: 'cake' },
+        };
+
+        // 模擬的資料夾清單
+        const folders = [
+            { id: 1, name: '未分類筆記', type: 'GENERAL', icon: 'folder' },
+            { id: 2, name: '閨蜜名單', type: 'PERSON', icon: 'heart' },
+            { id: 6, name: 'ENHYPEN 收藏', type: 'IDOL', icon: 'mic-2' },
+            { id: 3, name: '我的化妝台', type: 'COSMETIC', icon: 'brush' },
+            { id: 4, name: '宿舍用品', type: 'ITEM', icon: 'box' },
+            { id: 7, name: '口袋甜點名單', type: 'DESSERT', icon: 'cake' },
+            { id: 5, name: '我的私密檔', type: 'PROFILE', icon: 'lock' },
+        ];
+
+        // 模擬的收藏資料
+        const items = [
+            // --- ENHYPEN 七位成員 ---
+            { id: 106, folderId: 6, title: '梁禎元 (JUNGWON)', image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80', tags: ['隊長', '領唱'], notes: '酒窩超可愛，貓咪相隊長🐈', custom: { group: 'ENHYPEN', position: '隊長', mbti: 'ESTJ', debut: '2020-11-30' } },
+            { id: 107, folderId: 6, title: '李羲承 (HEESEUNG)', image: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=400&q=80', tags: ['大哥', '主唱'], notes: '音色天才，絕對音感，搞笑大哥🦌', custom: { group: 'ENHYPEN', position: '中心、主唱', mbti: 'INTP', debut: '2020-11-30' } },
+            { id: 108, folderId: 6, title: '朴綜星 (JAY)', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80', tags: ['主舞', '氣氛製造機'], notes: '黑洞魅力，料理擔當🦅', custom: { group: 'ENHYPEN', position: '主舞、領唱', mbti: 'ENFJ', debut: '2020-11-30' } },
+            { id: 109, folderId: 6, title: '沈載倫 (JAKE)', image: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?auto=format&fit=crop&w=400&q=80', tags: ['狗狗相', '澳洲Line'], notes: '充滿正能量的黃金獵犬🦮', custom: { group: 'ENHYPEN', position: '領唱', mbti: 'ESTJ', debut: '2020-11-30' } },
+            { id: 110, folderId: 6, title: '朴成訓 (SUNGHOON)', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80', tags: ['門面', '花滑王子'], notes: '冰雪王子，現實版白馬王子🐧', custom: { group: 'ENHYPEN', position: '領舞、門面', mbti: 'ISTJ', debut: '2020-11-30' } },
+            { id: 111, folderId: 6, title: '金善禹 (SUNOO)', image: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80', tags: ['表情精靈', '狐狸相'], notes: '天生偶像，撒嬌擔當🦊', custom: { group: 'ENHYPEN', position: '領唱', mbti: 'ENFP', debut: '2020-11-30' } },
+            { id: 112, folderId: 6, title: '西村力 (NI-KI)', image: 'https://images.unsplash.com/photo-1506803682981-6e718a9dd3ee?auto=format&fit=crop&w=400&q=80', tags: ['忙內', '舞蹈機器'], notes: '暴風成長的舞蹈天才豹子🐆', custom: { group: 'ENHYPEN', position: '主舞、忙內', mbti: 'ENTJ', debut: '2020-11-30' } },
+            
+            // --- 甜點收藏 ---
+            { id: 113, folderId: 7, title: '法式草莓千層', image: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=400&q=80', tags: ['打卡名店', '草莓季'], notes: '酥皮超脆，卡士達醬不會太甜，超級推薦！', custom: { storeName: 'Le Ruban Pâtisserie', sweetness: '微糖 (適中)', price: '280', rating: '★★★★★' } },
+            { id: 114, folderId: 7, title: '焦糖布丁', image: 'https://images.unsplash.com/photo-1605153322277-dd0d7f608b4d?auto=format&fit=crop&w=400&q=80', tags: ['深夜甜點', '復古風'], notes: '焦糖帶點大人味的苦，口感很綿密。', custom: { storeName: '昭和浪漫冰室', sweetness: '半糖', price: '150', rating: '★★★★☆' } },
+
+            // --- 其他原有資料 ---
+            { id: 101, folderId: 2, title: '小美 (May)', image: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=400&q=80', tags: ['大學', '愛貓'], notes: '下次見面要給她帶北海道的伴手禮！', custom: { relation: '大學室友', birthday: '1998-05-12', likes: '草莓蛋糕, 貓咪' } },
+            { id: 102, folderId: 3, title: 'MAC 唇膏', image: 'https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=400&q=80', tags: ['唇彩', '愛用'], notes: '素顏擦也很適合，稍微偏乾要打底。', custom: { brand: 'MAC', color: 'Chili (磚紅色)', openDate: '2023-10-01', rating: '★★★★☆' } },
+            { id: 103, folderId: 3, title: 'NARS 腮紅', image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=400&q=80', tags: ['腮紅'], notes: '超級百搭！', custom: { brand: 'NARS', color: 'Orgasm', openDate: '2024-01-15', rating: '★★★★★' } },
+            { id: 104, folderId: 4, title: '香氛蠟燭', image: 'https://images.unsplash.com/photo-1602928321679-560bb453f190?auto=format&fit=crop&w=400&q=80', tags: ['放鬆'], notes: '睡前點一下很助眠。', custom: { location: '床頭櫃', date: '2023-12-25', quantity: '1' } },
+            { id: 105, folderId: 5, title: '健康紀錄', image: '', tags: ['隱私'], notes: '每半年量一次更新。', custom: { weight: '50 kg', height: '160 cm', color: '粉藍色', hobbies: '畫畫, 看劇' } }
+        ];
+
+        let currentFolderId = 6; // 預設選中「ENHYPEN 收藏」展示新功能
+        let viewMode = 'grid'; // grid 或 list
+        let currentThemeIndex = 0;
+        const themes = ['pink', 'blue', 'green'];
+
+        // --- 2. 介面渲染邏輯 ---
+
+        // 渲染左側資料夾清單
+        function renderFolders() {
+            const folderList = document.getElementById('folder-list');
+            folderList.innerHTML = folders.map(folder => `
+                <button onclick="selectFolder(${folder.id})" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl transition-all ${folder.id === currentFolderId ? 'bg-brand-100 text-brand-600 font-bold shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-800 font-medium'}">
+                    <i data-lucide="${folder.icon}" class="w-5 h-5 ${folder.id === currentFolderId ? 'text-brand-500' : 'text-slate-400'}"></i>
+                    <span class="flex-1 text-left">${folder.name}</span>
+                    ${folder.id === currentFolderId ? '<div class="w-1.5 h-1.5 rounded-full bg-brand-400"></div>' : ''}
+                </button>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // 渲染主內容區 (卡片)
+        function renderItems() {
+            const grid = document.getElementById('items-grid');
+            const emptyState = document.getElementById('empty-state');
+            const currentFolder = folders.find(f => f.id === currentFolderId);
+            
+            // 更新標題
+            document.getElementById('current-folder-name').textContent = currentFolder.name;
+
+            // 過濾出目前資料夾的項目
+            const folderItems = items.filter(item => item.folderId === currentFolderId);
+
+            if (folderItems.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            
+            // 根據檢視模式設定容器的 class
+            if (viewMode === 'grid') {
+                grid.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6';
+            } else {
+                grid.className = 'flex flex-col space-y-4';
+            }
+
+            grid.innerHTML = folderItems.map(item => {
+                // 產生自訂欄位的標籤 (Badge)
+                let customBadges = '';
+                if (item.custom) {
+                    const firstTwoKeys = Object.keys(item.custom).slice(0, 2); // 只取前兩個顯示在卡片上
+                    customBadges = firstTwoKeys.map(key => `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium bg-brand-50 text-brand-600 border border-brand-100 whitespace-nowrap">
+                            ${item.custom[key]}
+                        </span>
+                    `).join('');
+                }
+
+                // 處理無圖片的狀況 (優化圖片比例：加入 aspect-[4/3] 和 object-top)
+                const imgHtml = item.image 
+                    ? `<img src="${item.image}" alt="${item.title}" class="${viewMode === 'grid' ? 'w-full aspect-[4/3] object-cover object-top' : 'w-32 h-32 object-cover object-top'} rounded-2xl ${viewMode === 'grid' ? 'mb-3' : ''} shadow-sm shrink-0">`
+                    : `<div class="${viewMode === 'grid' ? 'w-full aspect-[4/3]' : 'w-32 h-32'} bg-brand-50 rounded-2xl ${viewMode === 'grid' ? 'mb-3' : ''} shadow-sm flex items-center justify-center text-brand-200 shrink-0"><i data-lucide="image" class="w-10 h-10"></i></div>`;
+
+                if (viewMode === 'grid') {
+                    return `
+                    <div class="bg-white border border-slate-100 p-3 rounded-[1.5rem] shadow-sm hover:shadow-md hover:shadow-brand-100/50 hover:-translate-y-1 transition-all cursor-pointer group flex flex-col">
+                        ${imgHtml}
+                        <div class="px-2 pb-1 flex-1 flex flex-col">
+                            <h3 class="font-bold text-slate-700 text-lg mb-1 group-hover:text-brand-500 transition-colors">${item.title}</h3>
+                            
+                            <div class="flex flex-wrap gap-1.5 mb-2">
+                                ${customBadges}
+                            </div>
+                            
+                            ${item.tags.length > 0 ? `
+                            <div class="flex flex-wrap gap-1 mb-2">
+                                ${item.tags.map(tag => `<span class="text-[10px] text-slate-400 font-bold bg-slate-100 px-1.5 py-0.5 rounded">#${tag}</span>`).join('')}
+                            </div>
+                            ` : ''}
+                            
+                            <p class="text-xs text-slate-500 line-clamp-2 mt-auto">${item.notes}</p>
+                        </div>
+                    </div>
+                    `;
+                } else {
+                    // 列表檢視 (List View)
+                    return `
+                    <div class="bg-white border border-slate-100 p-3 rounded-[1.5rem] shadow-sm hover:shadow-md hover:shadow-brand-100/50 hover:-translate-y-1 transition-all cursor-pointer group flex gap-4 items-center">
+                        ${imgHtml}
+                        <div class="flex-1 min-w-0 py-1">
+                            <div class="flex items-center justify-between gap-4 mb-2">
+                                <h3 class="font-bold text-slate-700 text-xl group-hover:text-brand-500 transition-colors truncate">${item.title}</h3>
+                                <div class="flex flex-wrap gap-1.5 justify-end">
+                                    ${customBadges}
+                                </div>
+                            </div>
+                            
+                            ${item.tags.length > 0 ? `
+                            <div class="flex flex-wrap gap-1 mb-3">
+                                ${item.tags.map(tag => `<span class="text-xs text-slate-400 font-bold bg-slate-100 px-2 py-0.5 rounded-md">#${tag}</span>`).join('')}
+                            </div>
+                            ` : ''}
+                            
+                            <p class="text-sm text-slate-500 line-clamp-2">${item.notes}</p>
+                        </div>
+                    </div>
+                    `;
+                }
+            }).join('');
+            
+            lucide.createIcons();
+        }
+
+        // --- 3. 互動邏輯 ---
+
+        // 切換資料夾
+        function selectFolder(id) {
+            currentFolderId = id;
+            renderFolders();
+            renderItems();
+        }
+
+        // 切換檢視模式 (Grid / List)
+        function setViewMode(mode) {
+            viewMode = mode;
+            
+            // 更新按鈕樣式
+            const btnGrid = document.getElementById('btn-grid');
+            const btnList = document.getElementById('btn-list');
+            
+            if (mode === 'grid') {
+                btnGrid.className = "p-2.5 text-brand-500 bg-brand-50 rounded-full transition-colors tooltip";
+                btnList.className = "p-2.5 text-slate-400 hover:text-brand-500 hover:bg-brand-50 rounded-full transition-colors tooltip";
+            } else {
+                btnList.className = "p-2.5 text-brand-500 bg-brand-50 rounded-full transition-colors tooltip";
+                btnGrid.className = "p-2.5 text-slate-400 hover:text-brand-500 hover:bg-brand-50 rounded-full transition-colors tooltip";
+            }
+            
+            renderItems();
+        }
+
+        // 切換主題 (Pink -> Blue -> Green)
+        function toggleTheme() {
+            currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+            const newTheme = themes[currentThemeIndex];
+            
+            if (newTheme === 'pink') {
+                document.body.removeAttribute('data-theme');
+            } else {
+                document.body.setAttribute('data-theme', newTheme);
+            }
+        }
+
+        // --- 4. 動態表單 (Modal) 邏輯 ---
+
+        // 取得專屬欄位 HTML
+        function getDynamicFieldsHtml(typeId) {
+            let html = '';
+            
+            if (typeId === 'PERSON') {
+                html = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">關係</label>
+                            <input type="text" placeholder="例如：大學室友" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">生日/紀念日</label>
+                            <input type="date" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none text-slate-600">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-brand-600 mb-1">喜好 / 忌口</label>
+                            <input type="text" placeholder="例如：喜歡抹茶、不吃香菜" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                    </div>
+                `;
+            } else if (typeId === 'IDOL') {
+                html = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">所屬團體</label>
+                            <input type="text" placeholder="例如：ENHYPEN" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">團內擔當 / 定位</label>
+                            <input type="text" placeholder="例如：隊長、主唱" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">MBTI</label>
+                            <input type="text" placeholder="例如：ESTJ" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">出道日期</label>
+                            <input type="date" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none text-slate-600">
+                        </div>
+                    </div>
+                `;
+            } else if (typeId === 'COSMETIC') {
+                html = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">品牌</label>
+                            <input type="text" placeholder="例如：MAC" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">色號</label>
+                            <input type="text" placeholder="例如：Chili" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">開封日期</label>
+                            <input type="month" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none text-slate-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">保存期限 (月)</label>
+                            <input type="number" placeholder="例如：36" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-brand-600 mb-1">回購意願</label>
+                            <select class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none text-slate-600">
+                                <option>★★★★★ 一定回購</option>
+                                <option>★★★★☆ 考慮回購</option>
+                                <option>★★★☆☆ 普普通通</option>
+                                <option>★★☆☆☆ 偏不適合</option>
+                                <option>★☆☆☆☆ 絕對踩雷</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            } else if (typeId === 'ITEM') {
+                html = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-brand-600 mb-1">存放位置</label>
+                            <input type="text" placeholder="例如：客廳電視櫃第三層" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">購買日期</label>
+                            <input type="date" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none text-slate-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">剩餘數量</label>
+                            <input type="number" placeholder="例如：2" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                    </div>
+                `;
+            } else if (typeId === 'PROFILE') {
+                html = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">身高 (cm)</label>
+                            <input type="number" placeholder="例如：160" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">體重 (kg)</label>
+                            <input type="number" placeholder="例如：50" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">喜好的顏色</label>
+                            <input type="text" placeholder="例如：粉藍色" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">興趣</label>
+                            <input type="text" placeholder="例如：畫畫、看電影" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                    </div>
+                `;
+            } else if (typeId === 'DESSERT') {
+                html = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">店名 / 品牌</label>
+                            <input type="text" placeholder="例如：星巴克、巷口甜點" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">甜度感受</label>
+                            <input type="text" placeholder="例如：微糖、螞蟻人專屬" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">價格 (元)</label>
+                            <input type="number" placeholder="例如：150" class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-brand-600 mb-1">綜合評分</label>
+                            <select class="w-full bg-white border border-brand-100 focus:border-brand-300 rounded-lg px-3 py-2 text-sm outline-none text-slate-600">
+                                <option>★★★★★ 必吃神作</option>
+                                <option>★★★★☆ 值得回訪</option>
+                                <option>★★★☆☆ 普普通通</option>
+                                <option>★★☆☆☆ 偏不合胃口</option>
+                                <option>★☆☆☆☆ 絕對踩雷</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // GENERAL
+                html = `<p class="text-xs text-brand-500 font-medium">一般圖文分類，沒有額外的專屬欄位。</p>`;
+            }
+            
+            return html;
+        }
+
+        function openNewItemModal() {
+            const modal = document.getElementById('item-modal');
+            const modalContent = document.getElementById('modal-content');
+            const currentFolder = folders.find(f => f.id === currentFolderId);
+            const folderTypeInfo = TYPES[currentFolder.type];
+
+            // 更新 Modal 標題標籤
+            document.getElementById('modal-type-badge').textContent = folderTypeInfo.name;
+            
+            // 注入動態欄位
+            const dynamicContainer = document.getElementById('dynamic-fields');
+            dynamicContainer.innerHTML = getDynamicFieldsHtml(currentFolder.type);
+
+            // 顯示動畫
+            modal.classList.remove('hidden');
+            // 使用 setTimeout 確保 display: block 生效後再加 opacity
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('item-modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            // 隱藏動畫
+            modal.classList.add('opacity-0');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.getElementById('item-form').reset();
+            }, 300); // 對應 transition 期間
+        }
+
+        // --- 初始化 ---
+        window.onload = () => {
+            lucide.createIcons();
+            renderFolders();
+            renderItems();
+        };
+
+    </script>
+</body>
+</html>
